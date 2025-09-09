@@ -1,0 +1,29 @@
+﻿# Terraform
+*.tfstate
+*.tfstate.backup
+.terraform/
+.terraform.lock.hcl
+terraform.tfvars
+
+# AWS 키 파일들 (보안상 중요)
+*.pem
+*.key
+
+# 로그 및 임시 파일
+*.log
+*.tmp
+
+# OS 관련
+.DS_Store
+Thumbs.db
+
+# 에디터 관련
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Python 관련 (테스트 스크립트용)
+__pycache__/
+*.pyc
+.env

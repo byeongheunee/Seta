@@ -2,7 +2,7 @@
 resource "aws_security_group" "msk_sg" {
   name        = "seta-msk-sg"
   description = "Security group for MSK cluster"
-  vpc_id      = aws_vpc.main.id
+  vpc_id      = data.aws_vpc.main.id
 
   # Kafka 브로커 포트 (VPC 내부)
   ingress {
@@ -10,7 +10,7 @@ resource "aws_security_group" "msk_sg" {
     from_port   = 9092
     to_port     = 9094
     protocol    = "tcp"
-    cidr_blocks = [var.vpc_cidr]
+    cidr_blocks = [data.aws_vpc.main.cidr_block]
   }
 
   # Kafka 브로커 포트 (SSAFY 서버) - 추후 실제 IP로 제한
@@ -28,7 +28,7 @@ resource "aws_security_group" "msk_sg" {
     from_port   = 2181
     to_port     = 2181
     protocol    = "tcp"
-    cidr_blocks = [var.vpc_cidr]
+    cidr_blocks = [data.aws_vpc.main.cidr_block]
   }
 
   egress {
@@ -48,7 +48,7 @@ resource "aws_security_group" "msk_sg" {
 resource "aws_security_group" "emr_sg" {
   name        = "seta-emr-sg"
   description = "Security group for EMR cluster"
-  vpc_id      = aws_vpc.main.id
+  vpc_id      = data.aws_vpc.main.id
 
   # Spark Master 포트 (VPC 내부)
   ingress {
@@ -56,7 +56,7 @@ resource "aws_security_group" "emr_sg" {
     from_port   = 7077
     to_port     = 7077
     protocol    = "tcp"
-    cidr_blocks = [var.vpc_cidr]
+    cidr_blocks = [data.aws_vpc.main.cidr_block]
   }
 
   # Spark Master 포트 (SSAFY 서버) - 추후 실제 IP로 제한
@@ -83,7 +83,7 @@ resource "aws_security_group" "emr_sg" {
     from_port   = 8081
     to_port     = 8082
     protocol    = "tcp"
-    cidr_blocks = [var.vpc_cidr]
+    cidr_blocks = [data.aws_vpc.main.cidr_block]
   }
 
   # SSH 접근 (관리용)
@@ -92,7 +92,7 @@ resource "aws_security_group" "emr_sg" {
     from_port   = 22
     to_port     = 22
     protocol    = "tcp"
-    cidr_blocks = [var.vpc_cidr]
+    cidr_blocks = [data.aws_vpc.main.cidr_block]
   }
 
   # EMR 클러스터 간 통신
@@ -121,7 +121,7 @@ resource "aws_security_group" "emr_sg" {
 resource "aws_security_group" "database_sg" {
   name        = "seta-database-sg"
   description = "Security group for databases"
-  vpc_id      = aws_vpc.main.id
+  vpc_id      = data.aws_vpc.main.id
 
   # PostgreSQL 포트 (VPC 내부만)
   ingress {
@@ -129,7 +129,7 @@ resource "aws_security_group" "database_sg" {
     from_port   = 5432
     to_port     = 5432
     protocol    = "tcp"
-    cidr_blocks = [var.vpc_cidr]
+    cidr_blocks = [data.aws_vpc.main.cidr_block]
   }
 
   # Redis 포트 (VPC 내부만)
@@ -138,7 +138,7 @@ resource "aws_security_group" "database_sg" {
     from_port   = 6379
     to_port     = 6379
     protocol    = "tcp"
-    cidr_blocks = [var.vpc_cidr]
+    cidr_blocks = [data.aws_vpc.main.cidr_block]
   }
 
   egress {

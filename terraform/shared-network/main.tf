@@ -1,60 +1,32 @@
 # VPC
-resource "aws_vpc" "main" {
-  cidr_block           = var.vpc_cidr
-  enable_dns_hostnames = true
-  enable_dns_support   = true
-
-  tags = {
-    Name        = "seta-vpc"
-    Environment = var.environment
-  }
+data "aws_vpc" "main" {
+  id = "vpc-0f921b658d8bb8dd2"
 }
 
 # Internet Gateway
-resource "aws_internet_gateway" "gw" {
-  vpc_id = aws_vpc.main.id
-
-  tags = {
-    Name        = "seta-igw"
-    Environment = var.environment
-  }
+data "aws_internet_gateway" "gw" {
+  internet_gateway_id = "igw-0600a5d5ee020840a"
 }
 
 # Public Subnets (MSK, EMR 포함 - NAT Gateway 비용 절약)
-resource "aws_subnet" "public" {
-  count                   = length(var.public_subnets)
-  vpc_id                  = aws_vpc.main.id
-  cidr_block              = var.public_subnets[count.index]
-  availability_zone       = element(var.azs, count.index)
-  map_public_ip_on_launch = true
-
-  tags = {
-    Name        = "seta-public-subnet-${count.index + 1}"
-    Environment = var.environment
-    Purpose = count.index == 0 ? "General" : count.index < 3 ? "MSK" : "EMR"
-  }
+data "aws_subnet" "public_2a" {
+  id = "subnet-0a1dc40c682469b68"  # ap-northeast-2a, Public, 10.0.0.0/20
 }
 
-# Route Table for Public Subnets
-resource "aws_route_table" "public" {
-  vpc_id = aws_vpc.main.id
-
-  tags = {
-    Name        = "seta-public-rt"
-    Environment = var.environment
-  }
+data "aws_subnet" "public_2b" {
+  id = "subnet-0d9763f8767bafd3c"  # ap-northeast-2b, Public, 10.0.16.0/20
 }
 
-# Route to Internet (0.0.0.0/0)
-resource "aws_route" "internet_access" {
-  route_table_id         = aws_route_table.public.id
-  destination_cidr_block = "0.0.0.0/0"
-  gateway_id             = aws_internet_gateway.gw.id
+data "aws_subnet" "private_2a" {
+  id = "subnet-00b5f487ac3376222"  # ap-northeast-2a, Private, 10.0.128.0/20
 }
 
-# Associate Public Subnets with Route Table
-resource "aws_route_table_association" "public" {
-  count          = length(var.public_subnets)
-  subnet_id      = aws_subnet.public[count.index].id
-  route_table_id = aws_route_table.public.id
+data "aws_subnet" "private_2b" {
+  id = "subnet-012d90ffc92221f3f"  # ap-northeast-2b, Private, 10.0.144.0/20
 }
+
+# Route Table들은 필요 시 참고용
+# data "aws_route_table" "public" {
+#   route_table_id = "rtb-0f1baea0a73a582f8"
+# }
+

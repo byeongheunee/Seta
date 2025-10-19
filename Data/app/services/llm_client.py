@@ -9,7 +9,6 @@ client = OpenAI(
 )
 
 def count_tokens(model: str, messages: list[str]) -> int:
-    """tiktoken 기반 토큰 수 계산"""
     try:
         enc = tiktoken.encoding_for_model(model)
     except Exception:

@@ -1,7 +1,6 @@
-# app/pipelines/embedding/model.py
 import math, hashlib
 from sentence_transformers import SentenceTransformer
-from app.core.config import get_settings
+from core.config import get_settings
 from typing import Optional
 
 _settings = get_settings()

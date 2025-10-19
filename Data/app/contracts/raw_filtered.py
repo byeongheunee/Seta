@@ -4,11 +4,6 @@ from typing import Optional
 @dataclass
 class RawFilteredMessage:
     
-    """
-    Spark에서 필터링된 메시지를 Kafka로 발행하면,
-    Filter Worker가 소비해서 DB/ES에 저장하는 계약 스키마.
-    """
-
     trace_id: str        # 하나의 요청 전체를 추적하는 고유 ID
     room_id: str         # 채팅방 ID
     message_id: str      # 메시지 ID

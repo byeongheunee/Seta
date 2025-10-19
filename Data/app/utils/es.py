@@ -1,6 +1,6 @@
 # app/utils/es.py
 from elasticsearch import Elasticsearch
-from app.core.config import get_settings
+from core.config import get_settings
 from typing import Optional
 import time
 from functools import lru_cache
@@ -44,9 +44,6 @@ def es_info() -> dict:
 
 
 def wait_for_es(timeout_sec: int = 30) -> bool:
-    """
-    Wait until ES responds to ping or timeout
-    """
     deadline = time.time() + timeout_sec
     while time.time() < deadline:
         if es_ping():
@@ -56,9 +53,6 @@ def wait_for_es(timeout_sec: int = 30) -> bool:
 
 
 def es_health() -> dict:
-    """
-    Return ES cluster health info
-    """
     try:
         es = get_es()
         if not es.ping():
@@ -78,9 +72,6 @@ def es_health() -> dict:
 
 
 def close_es():
-    """
-    Close ES client (for shutdown)
-    """
     global _es
     if _es is not None:
         try:

@@ -1,8 +1,6 @@
-# app/utils/usage.py
-
 from typing import Tuple
 
-AVG_TOKENS_PER_PROMPT = 100  # ⚠️ 프로젝트 기준값: 1건 ≈ 100 tokens
+AVG_TOKENS_PER_PROMPT = 100 
 
 COST_PER_PROMPT_USD = 0.001
 ENERGY_WH_PER_PROMPT = 0.24
@@ -16,7 +14,7 @@ CO2_G_PER_TOKEN = CO2_G_PER_PROMPT / AVG_TOKENS_PER_PROMPT
 WATER_ML_PER_TOKEN = WATER_ML_PER_PROMPT / AVG_TOKENS_PER_PROMPT
 
 def estimate_usage_by_tokens(tokens: int):
-    """토큰 수 기준 소비량 추정"""
+    # 토큰 수 기준 소비량 추정
     cost = COST_PER_TOKEN * tokens
     energy = ENERGY_WH_PER_TOKEN * tokens
     co2 = CO2_G_PER_TOKEN * tokens
@@ -25,11 +23,7 @@ def estimate_usage_by_tokens(tokens: int):
 
 
 def estimate_usage(num_prompts: int = 1) -> Tuple[float, float, float, float]:
-    """
-    요청 건수 기준으로 소비량 추정
-    :param num_prompts: 프롬프트 건수
-    :return: (cost_usd, energy_wh, co2_g, water_ml)
-    """
+    # 요청 건수 기준으로 소비량 추정  
     cost = COST_PER_PROMPT_USD * num_prompts
     energy = ENERGY_WH_PER_PROMPT * num_prompts
     co2 = CO2_G_PER_PROMPT * num_prompts

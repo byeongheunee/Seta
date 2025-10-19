@@ -1,6 +1,6 @@
-# app/pipelines/embedding/index.py
-from app.utils.es import get_es
-from app.core.config import get_settings
+
+from utils.es import get_es
+from core.config import get_settings
 
 _settings = get_settings()
 es = get_es()

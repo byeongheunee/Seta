@@ -1,14 +1,11 @@
 import os
-from app.utils.es import get_es
+from utils.es import get_es
 
 es = get_es()
 INDEX_NAME = os.getenv("EMBED_INDEX_NAME", "user_memory_embedding")
 
 
 def search_similar(user_id: str, embedding, k: int = 5, min_score: float = 0.7):
-    """
-    ES에서 KNN 검색 (임베딩은 외부에서 생성해서 주입)
-    """
     query = {
         "knn": {
             "field": "embedding",

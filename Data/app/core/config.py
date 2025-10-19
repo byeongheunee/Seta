@@ -4,14 +4,6 @@ from pydantic import Field
 from typing import Optional
 
 class Settings(BaseSettings):
-    API_TITLE: str = "SETA ML API"
-    API_VERSION: str = "1.0.0"
-
-    # FastAPI 서버 설정
-    API_HOST: str = Field("0.0.0.0", env="API_HOST")
-    API_PORT: int = Field(8000, env="API_PORT")
-    LOG_LEVEL: str = Field("INFO", env="LOG_LEVEL")
-    ENVIRONMENT: str = Field("development", env="ENVIRONMENT")
     KAFKA_BOOTSTRAP_SERVERS: str = "3.35.206.91:29092"
     KAFKA_TOPIC_IN_RAW: str = "chat.raw.request.v1"
     KAFKA_TOPIC_FILTER_RESULT: str = "chat.filter.result.v1"

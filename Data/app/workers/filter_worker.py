@@ -3,18 +3,15 @@ import json
 import logging
 from datetime import datetime, timezone, timedelta
 import tiktoken
-from app.services import error_service, filter_service
-from app.adapters.kafka_io import make_consumer, make_producer, publish
-from app.pipelines.filter.filter_classifier import filter_classifier
-from app.adapters.db import get_session
-from app.models import FilterResult, TokenUsage
+from services import error_service, filter_service
+from adapters.kafka_io import make_consumer, make_producer, publish
+from pipelines.filter.filter_classifier import filter_classifier
+from adapters.db import get_session
+from models import FilterResult, TokenUsage
 from transformers import AutoTokenizer, AutoModelForSequenceClassification
-from app.contracts.raw_filtered import RawFilteredMessage
-from app.utils.usage import estimate_usage_by_tokens  # ✅ 추가
+from contracts.raw_filtered import RawFilteredMessage
+from utils.usage import estimate_usage_by_tokens
 
-# ------------------
-# Logging 설정
-# ------------------
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s - %(message)s"
@@ -23,10 +20,10 @@ logger = logging.getLogger("filter-worker")
 
 FILTER_MODEL_PATH = os.getenv("FILTER_MODEL_PATH", "/app/models/filter")
 
-logger.info("📦 Loading filter model from %s", FILTER_MODEL_PATH)
+logger.info("filter 모델 경로: %s", FILTER_MODEL_PATH)
 tokenizer = AutoTokenizer.from_pretrained(FILTER_MODEL_PATH, local_files_only=True)
 model = AutoModelForSequenceClassification.from_pretrained(FILTER_MODEL_PATH, local_files_only=True)
-logger.info("✅ Model loaded successfully")
+logger.info("모델 업로드 완료")
 
 KAFKA_IN = os.getenv("KAFKA_TOPIC_IN_RAW", "chat.raw.filtered.v1")
 KAFKA_OUT_FILTER = os.getenv("KAFKA_TOPIC_FILTER_RESULT", "chat.filter.result.v1")
@@ -35,34 +32,33 @@ KST = timezone(timedelta(hours=9))
 
 
 def estimate_tokens(text: str) -> int:
-    """tiktoken 기반 토큰 추정치 계산"""
     try:
         enc = tiktoken.get_encoding("cl100k_base")
         return len(enc.encode(text))
     except Exception as e:
-        logger.warning("⚠️ Token estimation failed: %s", e)
+        logger.warning("(error) 토큰 추정 실패: %s", e)
         return 0
 
 
 def run_filter_worker():
-    logger.info("🚀 Starting filter worker. Subscribing to %s", KAFKA_IN)
+    logger.info("filter 워커 시작: %s", KAFKA_IN)
     consumer = make_consumer([KAFKA_IN], group_id="filter-worker")
     producer = make_producer()
-    logger.info("✅ Kafka consumer/producer ready.")
+    logger.info("준비 완료")
 
     while True:
         msg = consumer.poll(1.0)
         if msg is None:
             continue
         if msg.error():
-            logger.error("❌ Kafka error: %s", msg.error())
+            logger.error("(error) Kafka 에러: %s", msg.error())
             continue
 
         try:
             ev = json.loads(msg.value().decode("utf-8"))
-            logger.info("📩 Received message: %s", ev)
+            logger.info("받은 메세지: %s", ev)
         except Exception as e:
-            logger.error("❌ Failed to decode message: %s", e)
+            logger.error("(error) 메세지 확인 실패: %s", e)
             continue
 
         trace_id = ev.get("trace_id")
@@ -75,14 +71,13 @@ def run_filter_worker():
         mode = ev.get("mode", "pass")
         top_category = ev.get("top_category", "no_meaning")
         now_utc = datetime.now(timezone.utc)
-        logger.info("➡️ Processing trace_id=%s, mode=%s", trace_id, mode)
+        logger.info("trace_id=%s, mode=%s", trace_id, mode)
 
-        # === AUTO 모드 ===
+        # --- AUTO 모드 ---
         if mode == "auto":
-            logger.info("⚙️ Auto mode → filler_removal pipeline")
+            logger.info("Auto 모드 → filler_removal pipeline")
             token_count = estimate_tokens(text)
 
-            # 🔹 절약량 계산
             saved_cost, saved_energy, saved_co2, _ = estimate_usage_by_tokens(token_count)
 
             try:
@@ -115,9 +110,9 @@ def run_filter_worker():
                     )
                     session.add(tu)
                     session.commit()
-                logger.info("💾 Saved FilterResult & TokenUsage (AUTO)")
+                logger.info("필터 결과 및 토큰양 저장 완료 (AUTO)")
             except Exception as e:
-                logger.exception("❌ Failed DB insert (AUTO)")
+                logger.exception("(error) DB저장 실패 (AUTO)")
                 error_service.save_error(trace_id, "DB_INSERT_ERROR", e)
 
             # ES 저장
@@ -137,9 +132,9 @@ def run_filter_worker():
                         "explanations": [],
                     }
                     filter_service.save_to_es(raw, es_decision)
-                    logger.info("📤 Saved to Elasticsearch (AUTO) word=%s, label=%s", w, l)
+                    logger.info("Elasticsearch 저장 완료 (AUTO) word=%s, label=%s", w, l)
             except Exception as e:
-                logger.exception("❌ Failed ES save (AUTO)")
+                logger.exception("(error) ES 저장 실패 (AUTO)")
                 error_service.save_error(trace_id, "ES_SAVE_ERROR", e)
 
 
@@ -164,13 +159,13 @@ def run_filter_worker():
                 },
                 headers=[("traceparent", trace_id.encode())] if trace_id else None,
             )
-            logger.info("📡 Published filler_removal → %s", KAFKA_OUT_FILTER)
+            logger.info("kafka publish 완료 → %s", KAFKA_OUT_FILTER)
 
-        # === PASS 모드 ===
+        # --- PASS 모드 ---
         else:
-            logger.info("⚙️ Pass mode → intent_classifier")
+            logger.info("Pass 모드 → ML filter")
             decision = filter_classifier(final_text or text, model, tokenizer)
-            logger.info("🤖 Classifier decision: %s", decision)
+            logger.info("분류 결과: %s", decision)
 
             status = decision["status"] if isinstance(decision, dict) else getattr(decision, "action", None)
 
@@ -210,15 +205,15 @@ def run_filter_worker():
                         )
                         session.add(tu)
                         session.commit()
-                    logger.info("💾 TokenUsage saved (ML DROP)")
+                    logger.info("TokenUsage 저장 완료 (ML DROP)")
                 except Exception as e:
-                    logger.exception("❌ Failed DB insert (ML DROP)")
+                    logger.exception("(error) DB 저장 실패 (ML DROP)")
                     error_service.save_error(trace_id, "DB_INSERT_ERROR", e)
 
                 try:
                     filter_service.save_to_es(raw, decision)
                 except Exception as e:
-                    logger.exception("❌ Failed ES save (ML DROP)")
+                    logger.exception("(error) ES 저장 실패 (ML DROP)")
                     error_service.save_error(trace_id, "ES_SAVE_ERROR", e)
 
                 publish(
@@ -245,7 +240,7 @@ def run_filter_worker():
                         "schema_version": "1.0.0",
                     },
                 )
-                logger.info("📡 Published intent_classifier DROP → %s", KAFKA_OUT_FILTER)
+                logger.info("Kakfa 발행 : intent_classifier DROP → %s", KAFKA_OUT_FILTER)
 
             else:
                 # === ML PASS ===
@@ -268,6 +263,7 @@ def run_filter_worker():
 
                 # 실제 사용량
                 cost_usd, energy_wh, co2_g, _ = estimate_usage_by_tokens(cleaned_tokens)
+
                 # 절약량
                 saved_cost, saved_energy, saved_co2, _ = estimate_usage_by_tokens(saved_tokens)
 
@@ -295,15 +291,15 @@ def run_filter_worker():
                         )
                         session.add(tu)
                         session.commit()
-                    logger.info("💾 TokenUsage saved (ML PASS)")
+                    logger.info("토큰 저장 완료 (ML PASS)")
                 except Exception as e:
-                    logger.exception("❌ Failed DB insert (ML PASS)")
+                    logger.exception("(error) DB 저장 실패 (ML PASS)")
                     error_service.save_error(trace_id, "DB_INSERT_ERROR", e)
 
                 try:
                     filter_service.save_to_es(raw, decision)
                 except Exception as e:
-                    logger.exception("❌ Failed ES save (ML PASS)")
+                    logger.exception("(error) ES 저장 실패 (ML PASS)")
                     error_service.save_error(trace_id, "ES_SAVE_ERROR", e)
 
                 publish(
@@ -331,7 +327,7 @@ def run_filter_worker():
                         "schema_version": "1.0.0",
                     },
                 )
-                logger.info("📡 Published intent_classifier PASS → %s", KAFKA_OUT_FILTER)
+                logger.info("Kafka 발행: intent_classifier PASS → %s", KAFKA_OUT_FILTER)
 
 
 if __name__ == "__main__":
